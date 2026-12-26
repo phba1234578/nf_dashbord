@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operasjonsdashbord – Redningstjenesten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. FARGEPALETT, VARIABLER & SKALERING
+       ===================================================================== */
+    :root {
+      --ui-scale: 1;
+
+      --nf-green: #01ab4d;
+      --nf-dark-green: #045835;
+      --nf-super-dark-green: #033520;
+      --nf-reflex-green: #d1fd68;
+      --nf-neutral-1: #e6e9e1;
+      --nf-neutral-2: #f9fcf7;
+
+      --nf-orange: #ffa629;
+      --nf-coral: #ff665b;
+      --nf-peach: #f9b4a0;
+      --nf-blush: #fce8e2;
+      --nf-charcoal: #333333;
+
+      --surface-page: var(--nf-neutral-1);
+      --surface-panel: var(--nf-neutral-2);
+      --surface-card: #edf2e6;
+      --border-panel: rgba(4, 88, 53, 0.22);
+      --border-card: rgba(4, 88, 53, 0.28);
+      --text-main: var(--nf-super-dark-green);
+      --text-muted: rgba(3, 53, 32, 0.74);
+
+      --status-active: var(--nf-orange);
+      --status-closed: var(--nf-green);
+
+      --radius: calc(8px * var(--ui-scale));
+      --gap: calc(8px * var(--ui-scale));
+    }
+
+    @media (min-width: 1600px) { :root { --ui-scale: 1.25; } }
+    @media (min-width: 2200px) { :root { --ui-scale: 1.5; } }
+    @media (min-width: 3000px) { :root { --ui-scale: 1.85; } }
+
+    /* =====================================================================
+       2. GRUNNOPPSETT & HOVEDLAYOUT (3 kolonner)
+       ===================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: calc(16px * var(--ui-scale)); }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
+      color: var(--text-main);
+      background-color: var(--surface-page);
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(1, 171, 77, 0.14), transparent 52%),
+        radial-gradient(circle at 82% 78%, rgba(230, 233, 225, 0.95), transparent 55%);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(265px, 0.9fr) minmax(490px, 2.05fr) minmax(305px, 1.05fr);
+      gap: var(--gap);
+      width: 100%;
+      height: 100dvh;
+      padding: var(--gap);
+    }
+
+    @media (min-width: 1600px) {
+      .dashboard {
+        grid-template-columns: minmax(360px, 1.05fr) minmax(620px, 1.8fr) minmax(420px, 1.15fr);
+      }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* =====================================================================
+       3. GENERELLE PANELER
+       ===================================================================== */
+    .panel {
+      background: var(--surface-panel);
+      border: 1px solid var(--border-panel);
+      border-top: calc(3px * var(--ui-scale)) solid var(--nf-green);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(3, 53, 32, 0.08);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.38rem 0.65rem;
+      background: var(--nf-green);
+      border-bottom: 1px solid var(--border-panel);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: clamp(0.75rem, 0.95vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-meta, .panel-link {
+      font-size: clamp(0.72rem, 0.78vw, 0.95rem);
+      color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .panel-link:hover { text-decoration: underline; }
+
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 0.48rem;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(4, 88, 53, 0.28) transparent;
+    }
+
+    .status-note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      padding: 0.4rem;
+    }
+
+    /* =====================================================================
+       4. LOGO & KLOKKE
+       ===================================================================== */
+    .clock-panel { flex: 0 0 auto; }
+    .clock-box {
+      padding: 0.45rem 0.65rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .brand-logo-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.12rem 0.35rem 0.12rem 0;
+    }
+    .brand-logo {
+      display: block;
+      height: clamp(2.1rem, 2.8vw, 3.6rem);
+      width: auto;
+      max-width: 9.5rem;
+      object-fit: contain;
+    }
+    .clock-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.05;
+    }
+    .clock-time {
+      font-size: clamp(1.5rem, 2.2vw, 3rem);
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .clock-date {
+      font-size: clamp(0.75rem, 0.9vw, 1.1rem);
+      color: var(--text-main);
+      margin-top: 0.15rem;
+      text-transform: capitalize;
+    }
+    .clock-zulu {
+      margin-top: 0.15rem;
+      display: inline-flex;
+      font-size: clamp(0.72rem, 0.8vw, 0.98rem);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* =====================================================================
+       5. POLITILOGGEN
+       ===================================================================== */
+    .politiloggen-panel { flex: 1; min-height: 0; }
+
+    .incident-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-left: calc(3.5px * var(--ui-scale)) solid var(--status-active);
+      border-radius: 0.35rem;
+      padding: 0.5rem 0.62rem;
+      margin-bottom: 0.5rem;
+    }
+    .incident-card.closed {
+      border-left-color: var(--status-closed);
+      opacity: 0.92;
+    }
+    .incident-card:last-child { margin-bottom: 0; }
+
+    .incident-title {
+      color: var(--text-main);
+      font-size: clamp(0.88rem, 1.05vw, 1.25rem);
+      font-weight: 700;
+      text-decoration: none;
+      line-height: 1.25;
+      display: block;
+    }
+    .incident-title:hover { color: var(--nf-green); }
+
+    .incident-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.1rem 0.38rem;
+      border-radius: 0.22rem;
+      font-size: clamp(0.7rem, 0.78vw, 0.92rem);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-active { background: var(--status-active); color: var(--text-main); }
+    .badge-closed { background: var(--status-closed); color: var(--nf-neutral-2); }
+    .badge-district { background: var(--nf-dark-green); color: var(--nf-neutral-2); }
+    .badge-id { background: var(--nf-reflex-green); color: var(--text-main); }
+
+    .incident-updates {
+      margin-top: 0.42rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid rgba(4, 88, 53, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+    .update-entry {
+      font-size: clamp(0.82rem, 0.95vw, 1.12rem);
+      line-height: 1.34;
+      color: var(--text-main);
+      padding-left: 0.48rem;
+      border-left: 2px solid rgba(4, 88, 53, 0.22);
+    }
+    .update-entry.latest { border-left-color: var(--nf-green); }
+    .update-time {
+      font-weight: 700;
+      font-size: 0.92em;
+      color: var(--text-main);
+      margin-right: 0.25rem;
+    }
+
+    /* =====================================================================
+       6. NRK NYHETSTICKER
+       ===================================================================== */
+    .ticker-panel { flex: 0 0 auto; }
+    .ticker-bar { display: flex; align-items: center; height: clamp(2.4rem, 3vw, 3.4rem); overflow: hidden; }
+    .ticker-label {
+      flex-shrink: 0;
+      height: 100%;
+      padding: 0 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--nf-green);
+      font-size: clamp(0.85rem, 0.95vw, 1.12rem);
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .ticker-updated { font-size: 0.88em; font-weight: 400; }
+    .ticker-viewport { flex: 1; height: 100%; overflow: hidden; display: flex; align-items: center; }
+    .ticker-track {
+      display: inline-flex;
+      white-space: nowrap;
+      backface-visibility: hidden;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      animation: ticker-scroll 120s linear infinite;
+    }
+    .ticker-bar:hover .ticker-track { animation-play-state: paused; }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: clamp(0.92rem, 1.05vw, 1.25rem);
+      font-weight: 600;
+      padding: 0 1.4rem;
+    }
+    .ticker-time { font-size: 0.88em; font-weight: 700; color: var(--text-main); }
+    .ticker-sep { color: var(--nf-green); font-weight: 700; }
+    @keyframes ticker-scroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    /* =====================================================================
+       7. VÆRVARSEL, MET-FAREVARSLER & NVE-VARSLER
+       ===================================================================== */
+    .weather-panel { flex: 0 0 auto; }
+    .weather-panel-body { padding: 0.42rem; }
+
+    .alerts-box {
+      display: none;
+      margin-bottom: 0.42rem;
+      padding: 0.38rem 0.55rem;
+      border-radius: 0.4rem;
+      border: 1px solid rgba(255, 102, 91, 0.55);
+      border-left: calc(4px * var(--ui-scale)) solid var(--nf-coral);
+      background: var(--nf-blush);
+      color: var(--nf-charcoal);
+      font-size: clamp(0.8rem, 0.9vw, 1.05rem);
+    }
+    .alerts-box.has-alerts { display: block; }
+    .alerts-box.level-yellow {
+      border-color: rgba(255, 166, 41, 0.65);
+      border-left-color: var(--nf-orange);
+      background: var(--nf-peach);
+      color: var(--nf-charcoal);
+    }
+    .alert-item + .alert-item {
+      margin-top: 0.25rem;
+      padding-top: 0.25rem;
+      border-top: 1px solid rgba(51, 51, 51, 0.18);
+    }
+    .alert-title { font-weight: 700; }
+    .alert-meta { font-size: 0.88em; opacity: 0.92; }
+
+    .nve-box {
+      display: none; /* Skjult som standard */
+      margin-bottom: 0.42rem;
+      padding: 0.36rem 0.55rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border-card);
+      border-left: calc(4px * var(--ui-scale)) solid var(--nf-dark-green);
+      background: var(--surface-card);
+      color: var(--text-main);
+      font-size: clamp(0.78rem, 0.88vw, 1.02rem);
+    }
+    .nve-box.has-alerts {
+      display: block; /* Vises kun når det er aktive varsler */
+    }
+    .nve-box.level-2 {
+      border-color: rgba(255, 166, 41, 0.65);
+      border-left-color: #d97706;
+      background: #fef9c3;
+      color: var(--nf-charcoal);
+    }
+    .nve-box.level-3 {
+      border-color: rgba(249, 115, 22, 0.7);
+      border-left-color: #ea580c;
+      background: var(--nf-peach);
+      color: var(--nf-charcoal);
+    }
+    .nve-box.level-4 {
+      border-color: rgba(220, 38, 38, 0.7);
+      border-left-color: #dc2626;
+      background: var(--nf-blush);
+      color: var(--nf-charcoal);
+    }
+    .nve-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+    .nve-sub {
+      font-size: 0.86em;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .nve-item + .nve-item {
+      margin-top: 0.24rem;
+      padding-top: 0.24rem;
+      border-top: 1px solid rgba(4, 88, 53, 0.16);
+    }
+    .nve-tag {
+      display: inline-block;
+      padding: 0.04rem 0.32rem;
+      border-radius: 0.2rem;
+      font-size: 0.78em;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-right: 0.25rem;
+      background: var(--nf-dark-green);
+      color: #ffffff;
+    }
+
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.42rem;
+    }
+    .weather-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 0.4rem;
+      padding: 0.45rem 0.58rem;
+    }
+    .weather-city {
+      font-size: clamp(0.88rem, 1vw, 1.18rem);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+    .weather-now {
+      font-size: clamp(1.05rem, 1.25vw, 1.55rem);
+      font-weight: 700;
+      margin: 0.15rem 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      align-items: baseline;
+    }
+    .weather-now span.detail {
+      font-size: 0.76em;
+      font-weight: 400;
+      color: var(--text-main);
+    }
+    .weather-trend {
+      font-size: clamp(0.76rem, 0.85vw, 1rem);
+      color: var(--text-muted);
+      border-top: 1px solid rgba(4, 88, 53, 0.14);
+      padding-top: 0.22rem;
+      margin-top: 0.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.08rem;
+    }
+
+    /* =====================================================================
+       8. KART: WINDY & SAFESKY
+       ===================================================================== */
+    .maps-row {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--gap);
+    }
+    .map-card-panel { height: 100%; }
+    .embed-frame { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* =====================================================================
+       9. KAMERAER
+       ===================================================================== */
+    .weather-cams-panel { flex: 0 0 auto; }
+    .road-cams-panel { flex: 1 1 0; min-height: 0; }
+
+    .cam-body {
+      flex: 1;
+      min-height: 0;
+      padding: 0.38rem;
+      overflow-y: auto;
+    }
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+    .camera-card {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--nf-charcoal);
+      border: 1px solid rgba(4, 88, 53, 0.24);
+      border-radius: 0.35rem;
+      overflow: hidden;
+      text-decoration: none;
+    }
+    .camera-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .camera-card.is-broken img { opacity: 0.18; }
+    .camera-caption {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 0.85rem 0.42rem 0.22rem;
+      color: #ffffff;
+      background: linear-gradient(to top, rgba(51, 51, 51, 0.92), transparent);
+    }
+    .camera-place {
+      font-size: clamp(0.75rem, 0.85vw, 1.02rem);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =====================================================================
+       10. RESPONSIV TILPASNING
+       ===================================================================== */
+    @media (max-width: 1200px) {
+      :root { --ui-scale: 1; }
+      html, body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+      .dashboard {
+        grid-template-columns: 1fr;
+        width: 100%;
+        height: auto;
+      }
+      .col { height: auto; }
+      .politiloggen-panel { flex: 0 0 auto; max-height: 55vh; }
+      .road-cams-panel { flex: 0 0 auto; }
+      .maps-row { flex: 0 0 auto; grid-template-columns: 1fr; height: auto; }
+      .map-card-panel { height: 360px; }
+      .embed-frame { flex: 1 1 auto; height: 100%; min-height: 320px; }
+      .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cam-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .weather-grid { grid-template-columns: 1fr; }
+      .cam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .clock-box { grid-template-columns: 1fr; justify-items: center; }
+      .brand-logo-wrap { padding: 0; }
+      .map-card-panel { height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <!-- ==================== VENSTRE KOLONNE ==================== -->
+    <section class="col">
+      <div class="panel clock-panel">
+        <div class="panel-header">
+          <div class="panel-title">Operasjonsdashbord - Follo</div>
+        </div>
+        <div class="clock-box">
+          <div class="brand-logo-wrap">
+            <img
+              class="brand-logo"
+              src="https://folkehjelp.no/assets/logo/norskfolkehjelp.svg"
+              alt="Norsk Folkehjelp"
+            />
+          </div>
+          <div class="clock-info">
+            <div class="clock-time" id="clock-no">--:--:--</div>
+            <div class="clock-date" id="date-no">--</div>
+            <div class="clock-zulu"><span id="clock-zulu">--:--:--Z</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel politiloggen-panel">
+        <div class="panel-header">
+          <div class="panel-title">Politiloggen</div>
+          <div class="panel-meta" id="politi-status">Laster ...</div>
+        </div>
+        <div class="panel-body" id="politi-feed">
+          <div class="status-note">Laster meldinger ...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MIDTRE KOLONNE ==================== -->
+    <section class="col">
+      <div class="panel ticker-panel">
+        <div class="ticker-bar">
+          <div class="ticker-label">
+            <span>NRK</span>
+            <span class="ticker-updated" id="nrk-status">Laster ...</span>
+          </div>
+          <div class="ticker-viewport">
+            <div class="ticker-track" id="nrk-ticker">
+              <span class="ticker-item">Laster siste nyheter ...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel weather-panel">
+        <div class="panel-header">
+          <div class="panel-title">Værvarsel &amp; Varsler</div>
+          <div class="panel-meta" id="weather-status">Laster ...</div>
+        </div>
+        <div class="panel-body weather-panel-body">
+          <div class="alerts-box" id="met-alerts" aria-live="polite"></div>
+          <div class="nve-box" id="nve-alerts" aria-live="polite">
+            <div class="nve-header">
+              <span>NVE Flom- og jordskredvarsler</span>
+              <span class="nve-sub" id="nve-status"></span>
+            </div>
+            <div id="nve-alerts-list"></div>
+          </div>
+          <div class="weather-grid" id="weather-grid">
+            <div class="status-note">Henter værdata ...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="maps-row">
+        <div class="panel map-card-panel">
+          <div class="panel-header">
+            <div class="panel-title">Værkart</div>
+            <a class="panel-link" href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">Windy ↗</a>
+          </div>
+          <iframe
+            class="embed-frame"
+            src="https://embed.windy.com/embed2.html?lat=59.955&lon=10.75&detailLat=59.91&detailLon=10.75&width=650&height=650&zoom=9&level=surface&overlay=rain&product=ecmwf&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=m%2Fs&metricTemp=%C2%B0C&radarRange=-1"
+            title="Værkart"
+            loading="lazy"
+          ></iframe>
+        </div>
+
+        <div class="panel map-card-panel">
+          <div class="panel-header">
+            <div class="panel-title">Luftrom</div>
+            <a class="panel-link" href="https://live.safesky.app/map?lat=59.92552&lng=10.74537&zoom=8&metric=feet" target="_blank" rel="noopener noreferrer">Safesky ↗</a>
+          </div>
+          <iframe
+            class="embed-frame"
+            src="https://live.safesky.app/map?lat=59.92552&lng=10.74537&zoom=7.74&metric=feet"
+            title="SafeSky Live"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allow="geolocation"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HØYRE KOLONNE ==================== -->
+    <section class="col">
+      <div class="panel weather-cams-panel">
+        <div class="panel-header">
+          <div class="panel-title">Værkameraer</div>
+          <div class="panel-meta" id="weather-cam-status">Laster ...</div>
+        </div>
+        <div class="cam-body">
+          <div class="cam-grid" id="weather-cam-wall"></div>
+        </div>
+      </div>
+
+      <div class="panel road-cams-panel">
+        <div class="panel-header">
+          <div class="panel-title">Vegkameraer</div>
+          <div class="panel-meta" id="road-cam-status">Laster ...</div>
+        </div>
+        <div class="cam-body">
+          <div class="cam-grid" id="road-cam-wall"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       A. KLOKKE
+       ===================================================================== */
+    const fmtClock = new Intl.DateTimeFormat("nb-NO", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    const fmtZuluClock = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    const fmtTime = new Intl.DateTimeFormat("nb-NO", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit", hour12: false });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-no").textContent = fmtClock.format(now);
+      document.getElementById("date-no").textContent = now.toLocaleDateString("nb-NO", { timeZone: "Europe/Oslo", weekday: "long", day: "numeric", month: "long" });
+      document.getElementById("clock-zulu").textContent = `${fmtZuluClock.format(now)}Z`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* =====================================================================
+       B. KAMERAER
+       ===================================================================== */
+    const weatherCameras = [
+      { place: "Ullevål Sykehus", src: "https://www.yr.no/webcams/1/2000/enuh/3.jpg", link: "https://www.yr.no/", refreshMinutes: 15 },
+      { place: "Kalnes Sykehus", src: "https://www.yr.no/webcams/1/2000/ensp/2.jpg", link: "https://www.yr.no/", refreshMinutes: 15 }
+    ];
+
+    const roadCameras = [
+      { place: "E6 – Sandstuveien (Ryen)", src: "https://kamera.atlas.vegvesen.no/api/images/0329031_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0329031", refreshMinutes: 5 },
+      { place: "E6 – Furuset", src: "https://kamera.atlas.vegvesen.no/api/images/0329004_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0329004", refreshMinutes: 5 },
+      { place: "E18 – Hjortnes (Operatunellen)", src: "https://kamera.atlas.vegvesen.no/api/images/0329002_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0329002", refreshMinutes: 5 },
+      { place: "Ring 3 – Ullevål", src: "https://kamera.atlas.vegvesen.no/api/images/0329034_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0329034", refreshMinutes: 5 },
+      { place: "E18 – Sandvika", src: "https://kamera.atlas.vegvesen.no/api/images/0229009_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0229009", refreshMinutes: 5 },
+      { place: "E6 – Djupdalen (SNØ)", src: "https://kamera.atlas.vegvesen.no/api/images/0229018_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0229018", refreshMinutes: 5 },
+      { place: "E6 – Kløfta", src: "https://kamera.atlas.vegvesen.no/api/images/3000908_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/3000908", refreshMinutes: 5 },
+      { place: "E6 – Sonsveien", src: "https://kamera.atlas.vegvesen.no/api/images/0229002_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0229002", refreshMinutes: 5 },
+      { place: "E6 – Karlshus (Råde)", src: "https://kamera.atlas.vegvesen.no/api/images/0129003_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0129003", refreshMinutes: 5 },
+      { place: "E18 – Smaalenes bru", src: "https://kamera.atlas.vegvesen.no/api/images/0129015_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0129015", refreshMinutes: 5 }
+    ];
+
+    function initCameraGroup(cams, containerId, statusId) {
+      const container = document.getElementById(containerId);
+      const statusEl = document.getElementById(statusId);
+      const refreshMs = (cams[0]?.refreshMinutes || 5) * 60 * 1000;
+
+      const loaders = cams.map(cam => {
+        const card = document.createElement("a");
+        card.className = "camera-card";
+        card.href = cam.link;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+
+        const img = document.createElement("img");
+        img.alt = cam.place;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", () => card.classList.remove("is-broken"));
+        img.addEventListener("error", () => card.classList.add("is-broken"));
+
+        const caption = document.createElement("div");
+        caption.className = "camera-caption";
+        const placeEl = document.createElement("div");
+        placeEl.className = "camera-place";
+        placeEl.textContent = cam.place;
+        caption.appendChild(placeEl);
+
+        card.append(img, caption);
+        container.appendChild(card);
+
+        return () => {
+          const sep = cam.src.includes("?") ? "&" : "?";
+          const nextUrl = `${cam.src}${sep}t=${Date.now()}`;
+          const probe = new Image();
+          probe.referrerPolicy = "no-referrer";
+          probe.onload = () => { img.src = nextUrl; };
+          probe.onerror = () => { if (!img.src) img.src = nextUrl; };
+          probe.src = nextUrl;
+        };
+      });
+
+      const refreshAll = () => {
+        loaders.forEach(fn => fn());
+        statusEl.textContent = `Oppdatert ${fmtTime.format(new Date())}`;
+      };
+      refreshAll();
+      setInterval(refreshAll, refreshMs);
+    }
+
+    initCameraGroup(weatherCameras, "weather-cam-wall", "weather-cam-status");
+    initCameraGroup(roadCameras, "road-cam-wall", "road-cam-status");
+
+    /* =====================================================================
+       C. HJELPEFUNKSJONER
+       ===================================================================== */
+    function cleanText(v) {
+      const d = document.createElement("div");
+      d.innerHTML = v || "";
+      return (d.textContent || d.innerText || "").trim();
+    }
+
+    function safeUrl(v) {
+      try {
+        const u = new URL(v);
+        return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    function osloDayKey(ms) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date(ms));
+      const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return `${m.year}-${m.month}-${m.day}`;
+    }
+
+    function getOsloOffsetMinutes(utcMs) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).formatToParts(new Date(utcMs));
+      const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      const osloAsUtc = Date.UTC(+m.year, +m.month - 1, +m.day, +m.hour, +m.minute, +m.second);
+      return Math.round((osloAsUtc - utcMs) / 60000);
+    }
+
+    function parseUtcOrOsloTimestamp(raw, assumeUtcWhenMissingTz = true) {
+      if (!raw) return 0;
+      const str = String(raw).trim();
+      if (!str) return 0;
+
+      const isoNoTz = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
+      if (isoNoTz) {
+        const [, y, mo, d, h, mi, s = "0", ms = "0"] = isoNoTz;
+        const baseUtc = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s, +ms.slice(0, 3).padEnd(3, "0"));
+        if (assumeUtcWhenMissingTz) return baseUtc;
+        return baseUtc - getOsloOffsetMinutes(baseUtc) * 60000;
+      }
+
+      const hasExplicitTz = /(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC|CET|CEST|MET|MEST)$/i.test(str);
+      if (!hasExplicitTz && assumeUtcWhenMissingTz) {
+        const utcGuess = Date.parse(str + " UTC");
+        if (!Number.isNaN(utcGuess)) return utcGuess;
+      }
+
+      const parsed = Date.parse(str);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function normalizeFeedTimestamp(raw, sourceHint = "") {
+      return parseUtcOrOsloTimestamp(raw, sourceHint === "politi" || sourceHint === "nrk");
+    }
+
+    function formatPubTime(timestamp) {
+      if (!timestamp) return "";
+      const date = new Date(timestamp);
+      const osloTime = fmtTime.format(date);
+      if (osloDayKey(timestamp) === osloDayKey(Date.now())) {
+        return `kl. ${osloTime}`;
+      }
+      const parts = new Intl.DateTimeFormat("nb-NO", {
+        timeZone: "Europe/Oslo", day: "2-digit", month: "2-digit"
+      }).formatToParts(date);
+      const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+      return `${p.day}.${p.month}., ${osloTime}`;
+    }
+
+    async function fetchWithTimeout(url, ms = 9000) {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res;
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function fetchJsonWithFallback(url) {
+      const candidates = [
+        url,
+        "https://corsproxy.io/?" + encodeURIComponent(url),
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
+      ];
+      for (const candidate of candidates) {
+        try {
+          const res = await fetchWithTimeout(candidate, 9000);
+          return await res.json();
+        } catch {}
+      }
+      return null;
+    }
+
+    function getLocalText(el, names) {
+      const wanted = names.map(n => n.toLowerCase());
+      for (const ch of el.getElementsByTagName("*")) {
+        const l = (ch.localName || "").toLowerCase();
+        const t = (ch.tagName || "").toLowerCase().split(":").pop();
+        if (wanted.includes(l) || wanted.includes(t)) return ch.textContent || "";
+      }
+      return "";
+    }
+
+    function parseXml(xmlText, district, sourceHint = "") {
+      const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      if (doc.querySelector("parsererror")) throw new Error("XML-feil");
+      return Array.from(doc.getElementsByTagName("item")).map(item => {
+        const pub = getLocalText(item, ["pubDate", "published", "date", "dc:date"]);
+        const upd = getLocalText(item, ["updated", "modified", "atom:updated"]);
+        const title = cleanText(getLocalText(item, ["title"])) || "Uten tittel";
+        const description = cleanText(getLocalText(item, ["description", "summary", "content"]));
+        return {
+          district,
+          title,
+          link: safeUrl(getLocalText(item, ["link"])),
+          description,
+          sortTime: normalizeFeedTimestamp(upd || pub, sourceHint),
+          guid: getLocalText(item, ["guid", "id"]) || getLocalText(item, ["link"])
+        };
+      });
+    }
+
+    async function fetchRss(rssUrl, district, sourceHint = "") {
+      const bust = rssUrl + (rssUrl.includes("?") ? "&" : "?") + "_=" + Date.now();
+      const sources = [
+        { type: "xml", url: bust },
+        { type: "xml", url: "https://corsproxy.io/?" + encodeURIComponent(bust) },
+        { type: "xml", url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(bust) },
+        { type: "json", url: "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(bust) }
+      ];
+      for (const s of sources) {
+        try {
+          const res = await fetchWithTimeout(s.url);
+          if (s.type === "json") {
+            const j = await res.json();
+            if (Array.isArray(j.items) && j.items.length) {
+              return j.items.map(i => ({
+                district,
+                title: cleanText(i.title) || "Uten tittel",
+                link: safeUrl(i.link),
+                description: cleanText(i.description || i.content),
+                sortTime: normalizeFeedTimestamp(i.pubDate || i.published, sourceHint),
+                guid: i.guid || i.link
+              }));
+            }
+          } else {
+            const parsed = parseXml(await res.text(), district, sourceHint);
+            if (parsed.length) return parsed;
+          }
+        } catch {}
+      }
+      return [];
+    }
+
+    /* =====================================================================
+       D. POLITILOGGEN
+       ===================================================================== */
+    const politiFeeds = [
+      { district: "Oslo", category: "Savnet", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=Oslo&categories=Savnet" },
+      { district: "Oslo", category: "Redning", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=Oslo&categories=Redning" },
+      { district: "Øst", category: "Redning", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=%C3%98st&categories=Redning" },
+      { district: "Øst", category: "Savnet", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=%C3%98st&categories=Savnet" },
+      { district: "Innlandet", category: "Savnet", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=Innlandet&categories=Savnet" },
+      { district: "Innlandet", category: "Redning", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=Innlandet&categories=Redning" },
+      { district: "Sør-Øst", category: "Redning", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=S%C3%B8r%C3%98st&categories=Redning" },
+      { district: "Sør-Øst", category: "Savnet", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=S%C3%B8r%C3%98st&categories=Savnet" }
+    ];
+
+    function extractIncidentId(title) {
+      const m = title.match(/\(ID:\s*([^)]+)\)/i);
+      return m ? m[1].trim() : null;
+    }
+
+    function detectStatus(updates) {
+      const combined = updates.map(u => `${u.description} ${u.title}`.toLowerCase()).join(" ");
+      const closedPatterns = [
+        "funnet i god behold", "funnet uskadd", "funnet i live", "funnet død",
+        "kommet i kontakt med", "kommet til rette", "gjort rede for", "gjort rede",
+        "avsluttet", "avslutter", "avslutta", "ikke lenger savnet",
+        "saken er avsluttet", "saken anses avsluttet", "saken ansees avsluttet",
+        "oppsøket og ivaretatt", "tatt hånd om", "overtatt av helse", "overlevert helse",
+        "ferdigbehandlet", "på vei hjem", "kommet hjem", "tilbake på adressen",
+        "avblåst", "opphevet", "ingen funn", "tilrette i god behold", "ble funnet",
+        "god behold", "omkommet", "pårørende er varslet", "kontroll", "er funnet",
+        "til rette", "tilrette", "gjennfunnet", "gjenfunnet", "uskadd", "på land",
+        "i land", "ivaretar", "ivaretas", "ivaretatt", "avsluttes"
+      ];
+      return closedPatterns.some(p => combined.includes(p))
+        ? { label: "Avsluttet", closed: true }
+        : { label: "Aktiv", closed: false };
+    }
+
+    async function loadPoliti() {
+      const el = document.getElementById("politi-feed");
+      const st = document.getElementById("politi-status");
+      const settled = await Promise.allSettled(politiFeeds.map(f => fetchRss(f.url, f.district, "politi")));
+      const allItems = settled.flatMap(r => r.status === "fulfilled" ? r.value : []);
+
+      const uniqueMap = new Map();
+      allItems.forEach(item => {
+        const key = `${item.guid}|${item.sortTime}|${item.description}`;
+        if (!uniqueMap.has(key)) uniqueMap.set(key, item);
+      });
+
+      const groups = new Map();
+      Array.from(uniqueMap.values()).forEach(item => {
+        const id = extractIncidentId(item.title);
+        const key = id ? `id:${id}` : `title:${item.title.toLowerCase()}`;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            id,
+            title: item.title.replace(/\s*\(ID:[^)]+\)/i, "").trim(),
+            district: item.district,
+            link: item.link,
+            updates: []
+          });
+        }
+        groups.get(key).updates.push(item);
+      });
+
+      const groupedList = Array.from(groups.values()).map(g => {
+        g.updates.sort((a, b) => b.sortTime - a.sortTime);
+        g.latestTime = g.updates[0]?.sortTime || 0;
+        g.link = g.updates[0]?.link || g.link;
+        g.status = detectStatus(g.updates);
+        return g;
+      }).sort((a, b) => b.latestTime - a.latestTime).slice(0, 30);
+
+      if (!groupedList.length) {
+        el.innerHTML = '<div class="status-note">Ingen meldinger tilgjengelig.</div>';
+        st.textContent = "Ingen data";
+        return;
+      }
+
+      el.innerHTML = groupedList.map(g => `
+        <article class="incident-card ${g.status.closed ? "closed" : ""}">
+          <a class="incident-title" href="${g.link}" target="_blank" rel="noopener noreferrer">${g.title}</a>
+          <div class="incident-meta">
+            <span class="badge ${g.status.closed ? "badge-closed" : "badge-active"}">${g.status.label}</span>
+            <span class="badge badge-district">${g.district}</span>
+            ${g.id ? `<span class="badge badge-id">ID: ${g.id}</span>` : ""}
+          </div>
+          <div class="incident-updates">
+            ${g.updates.map((u, idx) => `
+              <div class="update-entry ${idx === 0 ? "latest" : ""}">
+                <span class="update-time">${u.sortTime ? formatPubTime(u.sortTime) : ""}</span>
+                ${u.description || u.title}
+              </div>
+            `).join("")}
+          </div>
+        </article>
+      `).join("");
+
+      st.textContent = "Oppdatert " + fmtTime.format(new Date());
+    }
+    loadPoliti();
+    setInterval(loadPoliti, 1 * 60 * 1000);
+
+    /* =====================================================================
+       E. NRK NYHETSTICKER
+       ===================================================================== */
+    async function loadNrkTicker() {
+      const track = document.getElementById("nrk-ticker");
+      const st = document.getElementById("nrk-status");
+      const items = (await fetchRss("https://www.nrk.no/nyheter/siste.rss", "NRK", "nrk")).slice(0, 8);
+      if (!items.length) {
+        track.innerHTML = '<span class="ticker-item">Kunne ikke hente nyheter fra NRK.</span>';
+        st.textContent = "Feil";
+        return;
+      }
+      const markup = items.map(i => `
+        <a class="ticker-item" href="${i.link}" target="_blank" rel="noopener noreferrer">
+          <span class="ticker-time">${formatPubTime(i.sortTime)}</span>
+          <span>${i.title}</span>
+          <span class="ticker-sep">•</span>
+        </a>
+      `).join("");
+      track.innerHTML = markup + markup;
+
+      requestAnimationFrame(() => {
+        const halfWidth = track.scrollWidth / 2;
+        const pxPerSecond = 38;
+        const durationSeconds = Math.max(60, halfWidth / pxPerSecond);
+        track.style.animationDuration = `${durationSeconds}s`;
+      });
+
+      st.textContent = fmtTime.format(new Date());
+    }
+    loadNrkTicker();
+    setInterval(loadNrkTicker, 5 * 60 * 1000);
+
+    /* =====================================================================
+       F. VÆRVARSEL, MET-FAREVARSLER & NVE-VARSLER (4 POLITIDISTRIKTER)
+       ===================================================================== */
+    const weatherLocations = [
+      { name: "Oslo", lat: 59.9139, lon: 10.7522 },
+      { name: "Jessheim", lat: 60.1415, lon: 11.1753 },
+      { name: "Fredrikstad", lat: 59.2181, lon: 10.9298 },
+      { name: "Askim", lat: 59.5833, lon: 11.1629 }
+    ];
+
+    function getStepAtOffset(series, hours) {
+      const target = Date.now() + hours * 3600 * 1000;
+      let best = series[0], minDiff = Infinity;
+      for (const s of series) {
+        const diff = Math.abs(new Date(s.time).getTime() - target);
+        if (diff < minDiff) { minDiff = diff; best = s; }
+      }
+      return best;
+    }
+
+    function fmtStep(step) {
+      const d = step.data.instant.details;
+      const p = step.data.next_1_hours?.details?.precipitation_amount ?? step.data.next_6_hours?.details?.precipitation_amount ?? 0;
+      return `${Math.round(d.air_temperature)}° · ${d.wind_speed.toFixed(0)} m/s · ${p.toFixed(1)} mm`;
+    }
+
+    async function loadWeather() {
+      const grid = document.getElementById("weather-grid");
+      const status = document.getElementById("weather-status");
+      const cards = await Promise.all(weatherLocations.map(async (loc) => {
+        try {
+          const res = await fetchWithTimeout(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${loc.lat}&lon=${loc.lon}`);
+          const json = await res.json();
+          const series = json.properties.timeseries;
+          const now = series[0];
+          const inst = now.data.instant.details;
+          const precip = now.data.next_1_hours?.details?.precipitation_amount ?? 0;
+          const s12 = getStepAtOffset(series, 12);
+          const s24 = getStepAtOffset(series, 24);
+          return `
+            <div class="weather-card">
+              <div class="weather-city"><span>${loc.name}</span><span>${Math.round(inst.relative_humidity)}% fukt</span></div>
+              <div class="weather-now">
+                <span>${Math.round(inst.air_temperature)}°C</span>
+                <span class="detail">${inst.wind_speed.toFixed(1)} m/s</span>
+                <span class="detail">${precip.toFixed(1)} mm</span>
+              </div>
+              <div class="weather-trend">
+                <span><b>+12t:</b> ${fmtStep(s12)}</span>
+                <span><b>+24t:</b> ${fmtStep(s24)}</span>
+              </div>
+            </div>
+          `;
+        } catch {
+          return `<div class="weather-card"><div class="weather-city">${loc.name}</div><div class="status-note">Utilgjengelig</div></div>`;
+        }
+      }));
+      grid.innerHTML = cards.join("");
+      status.textContent = "Oppdatert " + fmtTime.format(new Date());
+    }
+
+    function geometryTouchesEastNorway(geom) {
+      const bbox = { minLat: 58.8, maxLat: 62.6, minLon: 7.2, maxLon: 12.7 };
+      const checkCoords = (coords) => {
+        if (!Array.isArray(coords)) return false;
+        if (typeof coords[0] === "number" && typeof coords[1] === "number") {
+          const [lon, lat] = coords;
+          return lat >= bbox.minLat && lat <= bbox.maxLat && lon >= bbox.minLon && lon <= bbox.maxLon;
+        }
+        return coords.some(checkCoords);
+      };
+      return geom ? checkCoords(geom.coordinates) : false;
+    }
+
+    function isAlertActiveNow(props, when) {
+      const now = Date.now();
+      const interval = Array.isArray(when?.intervals) ? when.intervals[0] : null;
+      const start = Date.parse(interval?.[0] || props?.effective || props?.onset || "");
+      const end = Date.parse(interval?.[1] || props?.expires || "");
+      if (!Number.isNaN(start) && now < start) return false;
+      if (!Number.isNaN(end) && now > end) return false;
+      return true;
+    }
+
+    async function loadMetAlerts() {
+      const box = document.getElementById("met-alerts");
+      const data = await fetchJsonWithFallback("https://api.met.no/weatherapi/metalerts/2.0/current.json");
+
+      if (!data?.features?.length) {
+        box.className = "alerts-box";
+        box.innerHTML = "";
+        return;
+      }
+
+      const keywords = [
+        "oslo", "akershus", "østfold", "follo", "indre østfold", "romerike",
+        "innlandet", "hedmark", "oppland", "buskerud", "vestfold", "telemark"
+      ];
+      const active = data.features.filter(f => {
+        const p = f.properties || {};
+        const areaText = `${p.area || ""} ${p.title || ""} ${p.description || ""}`.toLowerCase();
+        const areaMatch = geometryTouchesEastNorway(f.geometry) || keywords.some(k => areaText.includes(k));
+        return areaMatch && isAlertActiveNow(p, f.when);
+      });
+
+      if (!active.length) {
+        box.className = "alerts-box";
+        box.innerHTML = "";
+        return;
+      }
+
+      const severities = active.map(f => (f.properties?.severity || "").toLowerCase());
+      const isSevere = severities.some(s => s === "severe" || s === "extreme");
+      box.className = `alerts-box has-alerts ${isSevere ? "" : "level-yellow"}`;
+
+      box.innerHTML = active.slice(0, 4).map(f => {
+        const p = f.properties || {};
+        const title = cleanText(p.eventAwarenessName || p.title || "Farevarsel");
+        const area = cleanText(p.area || "Østlandet");
+        const level = cleanText(p.awarenessLevel || p.severity || "").toUpperCase();
+        return `
+          <div class="alert-item">
+            <div class="alert-title">${level ? `[${level}] ` : ""}${title}</div>
+            <div class="alert-meta">${area}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* NVE Flom- og jordskredvarsling for Oslo, Øst, Innlandet og Sør-Øst politidistrikt */
+    const NVE_FLOOD_SIMPLE = "https://api01.nve.no/hydrology/forecast/flood/v1.0.8/api/Warning/Simple";
+    const NVE_LANDSLIDE_SIMPLE = "https://api01.nve.no/hydrology/forecast/landslide/v1.0.8/api/Warning/Simple";
+
+    const policeDistrictCounties = {
+      "Oslo": ["oslo"],
+      "Øst": ["akershus", "østfold", "viken"],
+      "Innlandet": ["innlandet", "hedmark", "oppland"],
+      "Sør-Øst": ["buskerud", "vestfold", "telemark", "vestfold og telemark"]
+    };
+
+    const nveLevelLabels = {
+      0: "Nivå 0",
+      1: "Grønn (1)",
+      2: "Gul (2)",
+      3: "Oransje (3)",
+      4: "Rød (4)"
+    };
+
+    function matchPoliceDistricts(item) {
+      const districts = new Set();
+      const municipalities = Array.isArray(item.MunicipalityList) ? item.MunicipalityList : [];
+      const textParts = [
+        item.CountyName || "",
+        item.RegionName || "",
+        ...municipalities.map(m => `${m.CountyName || ""} ${m.MunicipalityName || ""}`)
+      ];
+      const hay = textParts.join(" ").toLowerCase();
+
+      for (const [district, countyKeywords] of Object.entries(policeDistrictCounties)) {
+        if (countyKeywords.some(k => hay.includes(k))) {
+          districts.add(district);
+        }
+      }
+      return Array.from(districts);
+    }
+
+    function normalizeNveItem(item, typeLabel) {
+      const level = Number(item.ActivityLevel ?? item.DangerLevel ?? 0);
+      const districts = matchPoliceDistricts(item);
+      const municipalities = Array.isArray(item.MunicipalityList)
+        ? item.MunicipalityList.map(m => m.MunicipalityName).filter(Boolean)
+        : [];
+      const areaLabel = municipalities.length
+        ? `${municipalities.slice(0, 4).join(", ")}${municipalities.length > 4 ? ` (+${municipalities.length - 4})` : ""}`
+        : (item.RegionName || item.CountyName || "Varslet område");
+
+      return {
+        typeLabel,
+        level,
+        districts,
+        areaLabel,
+        validTo: item.ValidTo || item.ValidToTime || ""
+      };
+    }
+
+    async function loadNveWarnings() {
+      const box = document.getElementById("nve-alerts");
+      const listEl = document.getElementById("nve-alerts-list");
+      const statusEl = document.getElementById("nve-status");
+
+      const [floodData, landslideData] = await Promise.all([
+        fetchJsonWithFallback(NVE_FLOOD_SIMPLE),
+        fetchJsonWithFallback(NVE_LANDSLIDE_SIMPLE)
+      ]);
+
+      const combined = [];
+      if (Array.isArray(floodData)) {
+        floodData.forEach(item => combined.push(normalizeNveItem(item, "Flom")));
+      }
+      if (Array.isArray(landslideData)) {
+        landslideData.forEach(item => combined.push(normalizeNveItem(item, "Jordskred")));
+      }
+
+      const activeDistrictWarnings = combined
+        .filter(w => w.districts.length > 0 && w.level >= 2)
+        .sort((a, b) => b.level - a.level);
+
+      if ((!floodData && !landslideData) || !activeDistrictWarnings.length) {
+        box.className = "nve-box";
+        listEl.innerHTML = "";
+        statusEl.textContent = (!floodData && !landslideData) ? "Feil" : fmtTime.format(new Date());
+        return;
+      }
+
+      const maxLevel = activeDistrictWarnings[0].level;
+      box.className = `nve-box has-alerts level-${Math.min(maxLevel, 4)}`;
+
+      listEl.className = "";
+      listEl.innerHTML = activeDistrictWarnings.slice(0, 6).map(w => {
+        const lvlText = nveLevelLabels[w.level] || `Nivå ${w.level}`;
+        const toText = w.validTo ? ` · til ${formatPubTime(Date.parse(w.validTo))}` : "";
+        return `
+          <div class="nve-item">
+            <span class="nve-tag">${w.typeLabel} · ${lvlText}</span>
+            <strong>${w.districts.join(", ")}</strong>
+            <div class="alert-meta">${w.areaLabel}${toText}</div>
+          </div>
+        `;
+      }).join("");
+
+      statusEl.textContent = fmtTime.format(new Date());
+    }
+
+    loadWeather();
+    loadMetAlerts();
+    loadNveWarnings();
+    setInterval(loadWeather, 15 * 60 * 1000);
+    setInterval(loadMetAlerts, 15 * 60 * 1000);
+    setInterval(loadNveWarnings, 15 * 60 * 1000);
+  </script>
+</body>
+</html>
