@@ -10,10 +10,13 @@
   <style>
     /* =====================================================================
        1. FARGEPALETT, VARIABLER & SKALERING
+       Juster --ui-scale for å endre størrelsen på hele dashbordet.
        ===================================================================== */
     :root {
+      /* Skaleringsfaktor for stor skjerm (kan overstyres per oppløsning) */
       --ui-scale: 1;
 
+      /* Hovedfarger (Norsk Folkehjelp) */
       --nf-green: #01ab4d;
       --nf-dark-green: #045835;
       --nf-super-dark-green: #033520;
@@ -21,12 +24,14 @@
       --nf-neutral-1: #e6e9e1;
       --nf-neutral-2: #f9fcf7;
 
+      /* Støttefarger */
       --nf-orange: #ffa629;
       --nf-coral: #ff665b;
       --nf-peach: #f9b4a0;
       --nf-blush: #fce8e2;
       --nf-charcoal: #333333;
 
+      /* Overflater, kanter og tekst */
       --surface-page: var(--nf-neutral-1);
       --surface-panel: var(--nf-neutral-2);
       --surface-card: #edf2e6;
@@ -35,23 +40,33 @@
       --text-main: var(--nf-super-dark-green);
       --text-muted: rgba(3, 53, 32, 0.74);
 
+      /* Semantiske statusfarger */
       --status-active: var(--nf-orange);
       --status-closed: var(--nf-green);
 
+      /* Layout */
       --radius: calc(8px * var(--ui-scale));
       --gap: calc(8px * var(--ui-scale));
     }
 
-    @media (min-width: 1600px) { :root { --ui-scale: 1.25; } }
-    @media (min-width: 2200px) { :root { --ui-scale: 1.5; } }
-    @media (min-width: 3000px) { :root { --ui-scale: 1.85; } }
+    @media (min-width: 1600px) {
+      :root { --ui-scale: 1.25; }
+    }
+    @media (min-width: 2200px) {
+      :root { --ui-scale: 1.5; }
+    }
+    @media (min-width: 3000px) {
+      :root { --ui-scale: 1.85; }
+    }
 
     /* =====================================================================
        2. GRUNNOPPSETT & HOVEDLAYOUT (3 kolonner)
        ===================================================================== */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    html { font-size: calc(16px * var(--ui-scale)); }
+    html {
+      font-size: calc(16px * var(--ui-scale));
+    }
 
     html, body {
       width: 100%;
@@ -322,7 +337,7 @@
     }
 
     /* =====================================================================
-       7. VÆRVARSEL, MET-FAREVARSLER & NVE-VARSLER
+       7. VÆRVARSEL & FAREVARSLER
        ===================================================================== */
     .weather-panel { flex: 0 0 auto; }
     .weather-panel-body { padding: 0.42rem; }
@@ -351,69 +366,7 @@
       border-top: 1px solid rgba(51, 51, 51, 0.18);
     }
     .alert-title { font-weight: 700; }
-    .alert-meta { font-size: 0.88em; opacity: 0.92; }
-
-    .nve-box {
-      display: none; /* Skjult som standard */
-      margin-bottom: 0.42rem;
-      padding: 0.36rem 0.55rem;
-      border-radius: 0.4rem;
-      border: 1px solid var(--border-card);
-      border-left: calc(4px * var(--ui-scale)) solid var(--nf-dark-green);
-      background: var(--surface-card);
-      color: var(--text-main);
-      font-size: clamp(0.78rem, 0.88vw, 1.02rem);
-    }
-    .nve-box.has-alerts {
-      display: block; /* Vises kun når det er aktive varsler */
-    }
-    .nve-box.level-2 {
-      border-color: rgba(255, 166, 41, 0.65);
-      border-left-color: #d97706;
-      background: #fef9c3;
-      color: var(--nf-charcoal);
-    }
-    .nve-box.level-3 {
-      border-color: rgba(249, 115, 22, 0.7);
-      border-left-color: #ea580c;
-      background: var(--nf-peach);
-      color: var(--nf-charcoal);
-    }
-    .nve-box.level-4 {
-      border-color: rgba(220, 38, 38, 0.7);
-      border-left-color: #dc2626;
-      background: var(--nf-blush);
-      color: var(--nf-charcoal);
-    }
-    .nve-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.4rem;
-      font-weight: 700;
-      margin-bottom: 0.2rem;
-    }
-    .nve-sub {
-      font-size: 0.86em;
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-    .nve-item + .nve-item {
-      margin-top: 0.24rem;
-      padding-top: 0.24rem;
-      border-top: 1px solid rgba(4, 88, 53, 0.16);
-    }
-    .nve-tag {
-      display: inline-block;
-      padding: 0.04rem 0.32rem;
-      border-radius: 0.2rem;
-      font-size: 0.78em;
-      font-weight: 700;
-      text-transform: uppercase;
-      margin-right: 0.25rem;
-      background: var(--nf-dark-green);
-      color: #ffffff;
-    }
+    .alert-meta { font-size: 0.88em; opacity: 0.9; }
 
     .weather-grid {
       display: grid;
@@ -472,9 +425,52 @@
     .embed-frame { width: 100%; height: 100%; border: 0; display: block; }
 
     /* =====================================================================
-       9. KAMERAER
+       9. TUNNELSTATUS & VEGKAMERAER
        ===================================================================== */
-    .weather-cams-panel { flex: 0 0 auto; }
+    .tunnel-status-panel { flex: 0 0 auto; }
+    .tunnel-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+    .tunnel-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-left: calc(3px * var(--ui-scale)) solid var(--text-muted);
+      border-radius: 0.35rem;
+      padding: 0.38rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+    }
+    .tunnel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+    .tunnel-name {
+      font-size: clamp(0.8rem, 0.9vw, 1.05rem);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .tunnel-pill {
+      font-size: clamp(0.68rem, 0.72vw, 0.85rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.08rem 0.34rem;
+      border-radius: 0.2rem;
+      background: rgba(4, 88, 53, 0.14);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    .tunnel-pill.is-open { background: var(--status-closed); color: #ffffff; }
+    .tunnel-pill.is-closed { background: var(--nf-coral); color: #ffffff; }
+    .tunnel-detail {
+      font-size: clamp(0.72rem, 0.78vw, 0.92rem);
+      color: var(--text-muted);
+    }
+
     .road-cams-panel { flex: 1 1 0; min-height: 0; }
 
     .cam-body {
@@ -517,7 +513,7 @@
     }
 
     /* =====================================================================
-       10. RESPONSIV TILPASNING
+       10. RESPONSIV TILPASNING (nettbrett og mobil)
        ===================================================================== */
     @media (max-width: 1200px) {
       :root { --ui-scale: 1; }
@@ -544,6 +540,7 @@
 
     @media (max-width: 680px) {
       .weather-grid { grid-template-columns: 1fr; }
+      .tunnel-list { grid-template-columns: 1fr; }
       .cam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .clock-box { grid-template-columns: 1fr; justify-items: center; }
       .brand-logo-wrap { padding: 0; }
@@ -555,9 +552,10 @@
   <main class="dashboard">
     <!-- ==================== VENSTRE KOLONNE ==================== -->
     <section class="col">
+      <!-- Logo og klokke -->
       <div class="panel clock-panel">
         <div class="panel-header">
-          <div class="panel-title">Operasjonsdashbord - Follo</div>
+          <div class="panel-title">Operasjonsdashbord -  Follo</div>
         </div>
         <div class="clock-box">
           <div class="brand-logo-wrap">
@@ -575,6 +573,7 @@
         </div>
       </div>
 
+      <!-- Politiloggen -->
       <div class="panel politiloggen-panel">
         <div class="panel-header">
           <div class="panel-title">Politiloggen</div>
@@ -588,6 +587,7 @@
 
     <!-- ==================== MIDTRE KOLONNE ==================== -->
     <section class="col">
+      <!-- NRK Nyhetsticker -->
       <div class="panel ticker-panel">
         <div class="ticker-bar">
           <div class="ticker-label">
@@ -602,26 +602,21 @@
         </div>
       </div>
 
+      <!-- Værvarsel og Farevarsler -->
       <div class="panel weather-panel">
         <div class="panel-header">
-          <div class="panel-title">Værvarsel &amp; Varsler</div>
+          <div class="panel-title">Værvarsel</div>
           <div class="panel-meta" id="weather-status">Laster ...</div>
         </div>
         <div class="panel-body weather-panel-body">
           <div class="alerts-box" id="met-alerts" aria-live="polite"></div>
-          <div class="nve-box" id="nve-alerts" aria-live="polite">
-            <div class="nve-header">
-              <span>NVE Flom- og jordskredvarsler</span>
-              <span class="nve-sub" id="nve-status"></span>
-            </div>
-            <div id="nve-alerts-list"></div>
-          </div>
           <div class="weather-grid" id="weather-grid">
             <div class="status-note">Henter værdata ...</div>
           </div>
         </div>
       </div>
 
+      <!-- Windy & SafeSky side om side -->
       <div class="maps-row">
         <div class="panel map-card-panel">
           <div class="panel-header">
@@ -655,16 +650,18 @@
 
     <!-- ==================== HØYRE KOLONNE ==================== -->
     <section class="col">
-      <div class="panel weather-cams-panel">
+      <!-- Tunnelstatus (placeholder for Vegvesen API) -->
+      <div class="panel tunnel-status-panel">
         <div class="panel-header">
-          <div class="panel-title">Værkameraer</div>
-          <div class="panel-meta" id="weather-cam-status">Laster ...</div>
+          <div class="panel-title">Tunnelstatus</div>
+          <a class="panel-link" href="https://www.vegvesen.no/trafikk/trafikkmeldinger" target="_blank" rel="noopener noreferrer">Vegvesen ↗</a>
         </div>
         <div class="cam-body">
-          <div class="cam-grid" id="weather-cam-wall"></div>
+          <div class="tunnel-list" id="tunnel-status-list"></div>
         </div>
       </div>
 
+      <!-- Vegkameraer -->
       <div class="panel road-cams-panel">
         <div class="panel-header">
           <div class="panel-title">Vegkameraer</div>
@@ -679,7 +676,7 @@
 
   <script>
     /* =====================================================================
-       A. KLOKKE
+       A. KLOKKE (Norsk tid + Zulu/UTC)
        ===================================================================== */
     const fmtClock = new Intl.DateTimeFormat("nb-NO", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
     const fmtZuluClock = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -695,12 +692,32 @@
     setInterval(updateClock, 1000);
 
     /* =====================================================================
-       B. KAMERAER
+       B. TUNNELSTATUS (PLACEHOLDER) & VEGKAMERAER
        ===================================================================== */
-    const weatherCameras = [
-      { place: "Ullevål Sykehus", src: "https://www.yr.no/webcams/1/2000/enuh/3.jpg", link: "https://www.yr.no/", refreshMinutes: 15 },
-      { place: "Kalnes Sykehus", src: "https://www.yr.no/webcams/1/2000/ensp/2.jpg", link: "https://www.yr.no/", refreshMinutes: 15 }
+    // Kobles senere til Statens vegvesen (f.eks. via egen proxy/backend)
+    const tunnelStatuses = [
+      { name: "Operatunnelen", state: "unknown", label: "Ukjent", schedule: "Planlagt stenging: –" },
+      { name: "Oslofjordtunnelen", state: "unknown", label: "Ukjent", schedule: "Planlagt stenging: –" },
+      { name: "Nordbytunnelen", state: "unknown", label: "Ukjent", schedule: "Planlagt stenging: –" },
+      { name: "Nøstvettunnelen", state: "unknown", label: "Ukjent", schedule: "Planlagt stenging: –" }
     ];
+
+    function renderTunnelStatus() {
+      const container = document.getElementById("tunnel-status-list");
+      container.innerHTML = tunnelStatuses.map(t => {
+        const pillClass = t.state === "open" ? "is-open" : t.state === "closed" ? "is-closed" : "";
+        return `
+          <div class="tunnel-card">
+            <div class="tunnel-top">
+              <span class="tunnel-name">${t.name}</span>
+              <span class="tunnel-pill ${pillClass}">${t.label}</span>
+            </div>
+            <div class="tunnel-detail">${t.schedule}</div>
+          </div>
+        `;
+      }).join("");
+    }
+    renderTunnelStatus();
 
     const roadCameras = [
       { place: "E6 – Sandstuveien (Ryen)", src: "https://kamera.atlas.vegvesen.no/api/images/0329031_1", link: "https://www.vegvesen.no/trafikk/vaerveikamera/0329031", refreshMinutes: 5 },
@@ -764,11 +781,10 @@
       setInterval(refreshAll, refreshMs);
     }
 
-    initCameraGroup(weatherCameras, "weather-cam-wall", "weather-cam-status");
     initCameraGroup(roadCameras, "road-cam-wall", "road-cam-status");
 
     /* =====================================================================
-       C. HJELPEFUNKSJONER
+       C. HJELPEFUNKSJONER FOR TEKST, DATO, TID & RSS
        ===================================================================== */
     function cleanText(v) {
       const d = document.createElement("div");
@@ -787,7 +803,10 @@
 
     function osloDayKey(ms) {
       const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit"
+        timeZone: "Europe/Oslo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
       }).formatToParts(new Date(ms));
       const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
       return `${m.year}-${m.month}-${m.day}`;
@@ -795,7 +814,8 @@
 
     function getOsloOffsetMinutes(utcMs) {
       const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit",
+        timeZone: "Europe/Oslo",
+        year: "numeric", month: "2-digit", day: "2-digit",
         hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
       }).formatToParts(new Date(utcMs));
       const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
@@ -838,7 +858,9 @@
         return `kl. ${osloTime}`;
       }
       const parts = new Intl.DateTimeFormat("nb-NO", {
-        timeZone: "Europe/Oslo", day: "2-digit", month: "2-digit"
+        timeZone: "Europe/Oslo",
+        day: "2-digit",
+        month: "2-digit"
       }).formatToParts(date);
       const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
       return `${p.day}.${p.month}., ${osloTime}`;
@@ -854,21 +876,6 @@
       } finally {
         clearTimeout(id);
       }
-    }
-
-    async function fetchJsonWithFallback(url) {
-      const candidates = [
-        url,
-        "https://corsproxy.io/?" + encodeURIComponent(url),
-        "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
-      ];
-      for (const candidate of candidates) {
-        try {
-          const res = await fetchWithTimeout(candidate, 9000);
-          return await res.json();
-        } catch {}
-      }
-      return null;
     }
 
     function getLocalText(el, names) {
@@ -933,7 +940,7 @@
     }
 
     /* =====================================================================
-       D. POLITILOGGEN
+       D. POLITILOGGEN (henting, gruppering og statusmerking)
        ===================================================================== */
     const politiFeeds = [
       { district: "Oslo", category: "Savnet", url: "https://api.politiloggen.politiet.no/feeds/rss?districts=Oslo&categories=Savnet" },
@@ -1070,7 +1077,7 @@
     setInterval(loadNrkTicker, 5 * 60 * 1000);
 
     /* =====================================================================
-       F. VÆRVARSEL, MET-FAREVARSLER & NVE-VARSLER (4 POLITIDISTRIKTER)
+       F. VÆRVARSEL & FAREVARSLER (MET API)
        ===================================================================== */
     const weatherLocations = [
       { name: "Oslo", lat: 59.9139, lon: 10.7522 },
@@ -1110,7 +1117,7 @@
           const s24 = getStepAtOffset(series, 24);
           return `
             <div class="weather-card">
-              <div class="weather-city"><span>${loc.name}</span><span>${Math.round(inst.relative_humidity)}% fukt</span></div>
+              <div class="weather-city"><span>${loc.name}</span></div>
               <div class="weather-now">
                 <span>${Math.round(inst.air_temperature)}°C</span>
                 <span class="detail">${inst.wind_speed.toFixed(1)} m/s</span>
@@ -1131,7 +1138,7 @@
     }
 
     function geometryTouchesEastNorway(geom) {
-      const bbox = { minLat: 58.8, maxLat: 62.6, minLon: 7.2, maxLon: 12.7 };
+      const bbox = { minLat: 58.8, maxLat: 60.8, minLon: 9.8, maxLon: 12.4 };
       const checkCoords = (coords) => {
         if (!Array.isArray(coords)) return false;
         if (typeof coords[0] === "number" && typeof coords[1] === "number") {
@@ -1155,7 +1162,21 @@
 
     async function loadMetAlerts() {
       const box = document.getElementById("met-alerts");
-      const data = await fetchJsonWithFallback("https://api.met.no/weatherapi/metalerts/2.0/current.json");
+      const url = "https://api.met.no/weatherapi/metalerts/2.0/current.json";
+      const candidates = [
+        url,
+        "https://corsproxy.io/?" + encodeURIComponent(url),
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
+      ];
+
+      let data = null;
+      for (const candidate of candidates) {
+        try {
+          const res = await fetchWithTimeout(candidate, 9000);
+          data = await res.json();
+          if (Array.isArray(data?.features)) break;
+        } catch {}
+      }
 
       if (!data?.features?.length) {
         box.className = "alerts-box";
@@ -1163,10 +1184,7 @@
         return;
       }
 
-      const keywords = [
-        "oslo", "akershus", "østfold", "follo", "indre østfold", "romerike",
-        "innlandet", "hedmark", "oppland", "buskerud", "vestfold", "telemark"
-      ];
+      const keywords = ["oslo", "akershus", "østfold", "follo", "indre østfold", "vestfold", "buskerud", "romerike"];
       const active = data.features.filter(f => {
         const p = f.properties || {};
         const areaText = `${p.area || ""} ${p.title || ""} ${p.description || ""}`.toLowerCase();
@@ -1187,7 +1205,7 @@
       box.innerHTML = active.slice(0, 4).map(f => {
         const p = f.properties || {};
         const title = cleanText(p.eventAwarenessName || p.title || "Farevarsel");
-        const area = cleanText(p.area || "Østlandet");
+        const area = cleanText(p.area || "Sentrale Østlandet");
         const level = cleanText(p.awarenessLevel || p.severity || "").toUpperCase();
         return `
           <div class="alert-item">
@@ -1198,116 +1216,10 @@
       }).join("");
     }
 
-    /* NVE Flom- og jordskredvarsling for Oslo, Øst, Innlandet og Sør-Øst politidistrikt */
-    const NVE_FLOOD_SIMPLE = "https://api01.nve.no/hydrology/forecast/flood/v1.0.8/api/Warning/Simple";
-    const NVE_LANDSLIDE_SIMPLE = "https://api01.nve.no/hydrology/forecast/landslide/v1.0.8/api/Warning/Simple";
-
-    const policeDistrictCounties = {
-      "Oslo": ["oslo"],
-      "Øst": ["akershus", "østfold", "viken"],
-      "Innlandet": ["innlandet", "hedmark", "oppland"],
-      "Sør-Øst": ["buskerud", "vestfold", "telemark", "vestfold og telemark"]
-    };
-
-    const nveLevelLabels = {
-      0: "Nivå 0",
-      1: "Grønn (1)",
-      2: "Gul (2)",
-      3: "Oransje (3)",
-      4: "Rød (4)"
-    };
-
-    function matchPoliceDistricts(item) {
-      const districts = new Set();
-      const municipalities = Array.isArray(item.MunicipalityList) ? item.MunicipalityList : [];
-      const textParts = [
-        item.CountyName || "",
-        item.RegionName || "",
-        ...municipalities.map(m => `${m.CountyName || ""} ${m.MunicipalityName || ""}`)
-      ];
-      const hay = textParts.join(" ").toLowerCase();
-
-      for (const [district, countyKeywords] of Object.entries(policeDistrictCounties)) {
-        if (countyKeywords.some(k => hay.includes(k))) {
-          districts.add(district);
-        }
-      }
-      return Array.from(districts);
-    }
-
-    function normalizeNveItem(item, typeLabel) {
-      const level = Number(item.ActivityLevel ?? item.DangerLevel ?? 0);
-      const districts = matchPoliceDistricts(item);
-      const municipalities = Array.isArray(item.MunicipalityList)
-        ? item.MunicipalityList.map(m => m.MunicipalityName).filter(Boolean)
-        : [];
-      const areaLabel = municipalities.length
-        ? `${municipalities.slice(0, 4).join(", ")}${municipalities.length > 4 ? ` (+${municipalities.length - 4})` : ""}`
-        : (item.RegionName || item.CountyName || "Varslet område");
-
-      return {
-        typeLabel,
-        level,
-        districts,
-        areaLabel,
-        validTo: item.ValidTo || item.ValidToTime || ""
-      };
-    }
-
-    async function loadNveWarnings() {
-      const box = document.getElementById("nve-alerts");
-      const listEl = document.getElementById("nve-alerts-list");
-      const statusEl = document.getElementById("nve-status");
-
-      const [floodData, landslideData] = await Promise.all([
-        fetchJsonWithFallback(NVE_FLOOD_SIMPLE),
-        fetchJsonWithFallback(NVE_LANDSLIDE_SIMPLE)
-      ]);
-
-      const combined = [];
-      if (Array.isArray(floodData)) {
-        floodData.forEach(item => combined.push(normalizeNveItem(item, "Flom")));
-      }
-      if (Array.isArray(landslideData)) {
-        landslideData.forEach(item => combined.push(normalizeNveItem(item, "Jordskred")));
-      }
-
-      const activeDistrictWarnings = combined
-        .filter(w => w.districts.length > 0 && w.level >= 2)
-        .sort((a, b) => b.level - a.level);
-
-      if ((!floodData && !landslideData) || !activeDistrictWarnings.length) {
-        box.className = "nve-box";
-        listEl.innerHTML = "";
-        statusEl.textContent = (!floodData && !landslideData) ? "Feil" : fmtTime.format(new Date());
-        return;
-      }
-
-      const maxLevel = activeDistrictWarnings[0].level;
-      box.className = `nve-box has-alerts level-${Math.min(maxLevel, 4)}`;
-
-      listEl.className = "";
-      listEl.innerHTML = activeDistrictWarnings.slice(0, 6).map(w => {
-        const lvlText = nveLevelLabels[w.level] || `Nivå ${w.level}`;
-        const toText = w.validTo ? ` · til ${formatPubTime(Date.parse(w.validTo))}` : "";
-        return `
-          <div class="nve-item">
-            <span class="nve-tag">${w.typeLabel} · ${lvlText}</span>
-            <strong>${w.districts.join(", ")}</strong>
-            <div class="alert-meta">${w.areaLabel}${toText}</div>
-          </div>
-        `;
-      }).join("");
-
-      statusEl.textContent = fmtTime.format(new Date());
-    }
-
     loadWeather();
     loadMetAlerts();
-    loadNveWarnings();
     setInterval(loadWeather, 15 * 60 * 1000);
     setInterval(loadMetAlerts, 15 * 60 * 1000);
-    setInterval(loadNveWarnings, 15 * 60 * 1000);
   </script>
 </body>
 </html>
