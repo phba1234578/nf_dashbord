@@ -1,1 +1,74 @@
 
+name: Update tunnel status
+
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"
+      timezone: "Europe/Oslo"
+
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/**"
+      - ".github/workflows/update-tunnels.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # 1. Hent prosjektfilene
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # 2. Installer Python
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # 3. Installer nødvendig bibliotek
+      - name: Install dependencies
+        run: pip install requests
+
+      # 4. Hent og behandle DATEX-data
+      - name: Update tunnel status
+        env:
+          DATEX_USERNAME: ${{ secrets.DATEX_USERNAME }}
+          DATEX_PASSWORD: ${{ secrets.DATEX_PASSWORD }}
+        run: python scripts/update_tunnels.py
+
+      # 5. Samle nettsiden og statusfilen
+      - name: Prepare website
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp tunnel-status.json _site/
+
+      # 6. Pakk nettsiden for GitHub Pages
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      # 7. Publiser nettsiden
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v5
