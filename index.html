@@ -468,6 +468,7 @@
     .tunnel-detail {
       font-size: clamp(0.72rem, 0.78vw, 0.92rem);
       color: var(--text-muted);
+      line-height: 1.3;
     }
 
     .road-cams-panel { flex: 1 1 0; min-height: 0; }
@@ -803,7 +804,7 @@ async function loadTunnelStatus() {
         }).format(date);
     }
 
-    function renderUnknown(reason) {
+    function renderUnknown() {
         container.replaceChildren();
         for (const name of tunnelNames) {
             const card = document.createElement("div");
@@ -819,12 +820,51 @@ async function loadTunnelStatus() {
             status.textContent = "UKJENT";
             top.append(title, status);
 
-            const detail = document.createElement("div");
-            detail.className = "tunnel-detail";
-            detail.textContent = reason;
-            card.append(top, detail);
+            const next = document.createElement("div");
+            next.className = "tunnel-detail";
+            next.textContent = "Neste: Ukjent";
+            card.append(top, next);
             container.appendChild(card);
         }
+    }
+
+    function getNextActivityText(tunnel) {
+        // The Python job already sends these two lists in tunnel-status.json.
+        // Combine them so the card shows the earliest future closure OR roadwork.
+        const closures = Array.isArray(tunnel?.plannedClosures)
+            ? tunnel.plannedClosures.map(item => ({ ...item, kind: "closure" }))
+            : [];
+        const works = Array.isArray(tunnel?.plannedWorks)
+            ? tunnel.plannedWorks.map(item => ({ ...item, kind: "roadwork" }))
+            : [];
+        const now = Date.now();
+        const upcoming = closures.concat(works).map(item => {
+            const start = getTime(item.startTime);
+            const isFuture = !start || start.getTime() >= now;
+            return {
+                ...item,
+                displayStart: start && isFuture ? start : null,
+                displayEnd: start && isFuture ? getTime(item.endTime) : null,
+                sortTime: start && isFuture ? start.getTime() : Number.MAX_SAFE_INTEGER
+            };
+        });
+
+        upcoming.sort((a, b) => a.sortTime - b.sortTime);
+
+        if (upcoming.length === 0) {
+            return "Neste: Ingen planlagt stenging eller veiarbeid meldt";
+        }
+
+        const next = upcoming[0];
+        const type = next.kind === "closure" ? "Stenging" : "Veiarbeid";
+        const start = next.displayStart;
+        const end = next.displayEnd;
+        if (!start) {
+            return `Neste: ${type} – tidspunkt ikke oppgitt`;
+        }
+
+        return "Neste: " + type + " " + formatTime(start) +
+            (end ? " – " + formatTime(end) : "");
     }
 
     try {
@@ -832,9 +872,7 @@ async function loadTunnelStatus() {
             "./tunnel-status.json?v=" + Date.now(),
             { cache: "no-store" }
         );
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
+        if (!response.ok) throw new Error("HTTP " + response.status);
 
         const data = await response.json();
         const fetchedAt = getTime(data.fetchedAt);
@@ -844,14 +882,12 @@ async function loadTunnelStatus() {
         const sourceOk = data.dataStatus === "ok" && data.deliveryBreak !== true;
 
         if (!fresh || !sourceOk) {
-            let reason = "DATEX-data er ikke ferske nok til å vise status.";
-            if (data.dataStatus === "delivery_break" || data.deliveryBreak === true) {
-                reason = "Vegvesenet melder leveringsavbrudd. Status kan være utdatert.";
-            } else if (fetchedAt && !fresh) {
-                reason = "Siste DATEX-henting er eldre enn 15 minutter.";
+            if (meta) {
+                meta.textContent = data.dataStatus === "delivery_break" || data.deliveryBreak === true
+                    ? "DATEX-leveringsavbrudd – status ukjent"
+                    : "DATEX-data utilgjengelige eller foreldet – status ukjent";
             }
-            if (meta) meta.textContent = reason;
-            renderUnknown(reason);
+            renderUnknown();
             return;
         }
 
@@ -860,9 +896,8 @@ async function loadTunnelStatus() {
                 .map(tunnel => [tunnel.name, tunnel])
         );
         const labels = {
-            open: "IKKE MELDT STENGT",
+            open: "ÅPEN",
             closed: "STENGT",
-            planned: "PLANLAGT STENGING",
             unknown: "UKJENT"
         };
 
@@ -870,8 +905,11 @@ async function loadTunnelStatus() {
         for (const name of tunnelNames) {
             const tunnel = tunnelMap.get(name);
             const rawState = tunnel?.state || "unknown";
-            const state = Object.prototype.hasOwnProperty.call(labels, rawState)
-                ? rawState
+            // A DATEX "planned" record is a future event, not a current closure.
+            // Keep the current state as open until an active closure is reported.
+            const normalizedState = rawState === "planned" ? "open" : rawState;
+            const state = Object.prototype.hasOwnProperty.call(labels, normalizedState)
+                ? normalizedState
                 : "unknown";
 
             const card = document.createElement("div");
@@ -887,35 +925,11 @@ async function loadTunnelStatus() {
             badge.textContent = labels[state];
             top.append(title, badge);
 
-            const detail = document.createElement("div");
-            detail.className = "tunnel-detail";
-            const activeClosures = Array.isArray(tunnel?.activeClosures)
-                ? tunnel.activeClosures
-                : [];
-            const plannedClosures = Array.isArray(tunnel?.plannedClosures)
-                ? tunnel.plannedClosures.slice()
-                : [];
-            plannedClosures.sort((a, b) => {
-                const aTime = getTime(a.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-                const bTime = getTime(b.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-                return aTime - bTime;
-            });
+            const next = document.createElement("div");
+            next.className = "tunnel-detail";
+            next.textContent = getNextActivityText(tunnel);
 
-            if (state === "closed" && activeClosures.length > 0) {
-                detail.textContent = activeClosures[0].summary || tunnel?.note || "Aktiv stenging meldt i DATEX.";
-            } else if (state === "planned" && plannedClosures.length > 0) {
-                const next = plannedClosures[0];
-                const startTime = getTime(next.startTime);
-                const endTime = getTime(next.endTime);
-                detail.textContent = startTime
-                    ? "Neste planlagte stenging: " + formatTime(startTime) +
-                      (endTime ? " – " + formatTime(endTime) : "")
-                    : "Planlagt stenging er meldt, men tidspunkt mangler.";
-            } else {
-                detail.textContent = tunnel?.note || "Ingen sikker tunnelstatus i DATEX.";
-            }
-
-            card.append(top, detail);
+            card.append(top, next);
             container.appendChild(card);
         }
 
@@ -929,8 +943,8 @@ async function loadTunnelStatus() {
         }
     } catch (error) {
         console.error("Tunnelstatus:", error);
-        if (meta) meta.textContent = "Kunne ikke hente DATEX-data.";
-        renderUnknown("Tunnelstatus kunne ikke hentes.");
+        if (meta) meta.textContent = "DATEX utilgjengelig – status ukjent";
+        renderUnknown();
     }
 }
 loadTunnelStatus();
