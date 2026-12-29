@@ -410,7 +410,6 @@
       flex-direction: column;
       gap: 0.08rem;
     }
-
     /* =====================================================================
        8. KART: WINDY & SAFESKY
        ===================================================================== */
@@ -584,6 +583,11 @@
     color: white;
 }
 
+.tunnel-pill.is-planned {
+    background: #d97706;
+    color: white;
+}
+
 .tunnel-detail {
     overflow-wrap: anywhere;
     line-height: 1.35;
@@ -729,6 +733,7 @@
           <a class="panel-link" href="https://www.vegvesen.no/trafikk/trafikkmeldinger" target="_blank" rel="noopener noreferrer">Vegvesen ↗</a>
         </div>
         <div class="cam-body">
+          <div class="panel-meta" id="tunnel-status-meta">Henter DATEX-status ...</div>
           <div class="tunnel-list" id="tunnel-status-list"></div>
         </div>
       </div>
@@ -771,6 +776,7 @@
 
 async function loadTunnelStatus() {
     const container = document.getElementById("tunnel-status-list");
+    const meta = document.getElementById("tunnel-status-meta");
     if (!container) return;
 
     const tunnelNames = [
@@ -797,23 +803,28 @@ async function loadTunnelStatus() {
         }).format(date);
     }
 
-    function isClosure(message) {
-        if (message.isClosure === true) return true;
+    function renderUnknown(reason) {
+        container.replaceChildren();
+        for (const name of tunnelNames) {
+            const card = document.createElement("div");
+            card.className = "tunnel-card";
 
-        const type = (message.type || "").toLowerCase();
-        const summary = (message.summary || "").toLowerCase();
-        const combined = type + " " + summary;
+            const top = document.createElement("div");
+            top.className = "tunnel-top";
+            const title = document.createElement("span");
+            title.className = "tunnel-name";
+            title.textContent = name;
+            const status = document.createElement("span");
+            status.className = "tunnel-pill is-unknown";
+            status.textContent = "UKJENT";
+            top.append(title, status);
 
-        return /roadclosed|road.?closure|full.?closure/.test(combined) ||
-            /tunnelen er stengt|vegen er stengt|veien er stengt|full stenging|stengt for trafikk/.test(combined);
-    }
-
-    function getPhase(message) {
-        return (
-            message.phase ||
-            message.validityStatus ||
-            ""
-        ).toLowerCase();
+            const detail = document.createElement("div");
+            detail.className = "tunnel-detail";
+            detail.textContent = reason;
+            card.append(top, detail);
+            container.appendChild(card);
+        }
     }
 
     try {
@@ -821,182 +832,107 @@ async function loadTunnelStatus() {
             "./tunnel-status.json?v=" + Date.now(),
             { cache: "no-store" }
         );
-
         if (!response.ok) {
-            throw new Error("Kunne ikke hente tunneldata.");
+            throw new Error("HTTP " + response.status);
         }
 
         const data = await response.json();
+        const fetchedAt = getTime(data.fetchedAt);
+        const fresh = Boolean(
+            fetchedAt && Date.now() - fetchedAt.getTime() < 15 * 60 * 1000
+        );
+        const sourceOk = data.dataStatus === "ok" && data.deliveryBreak !== true;
 
-        if (data.dataStatus !== "ok") {
-            throw new Error("Ugyldige DATEX-data.");
+        if (!fresh || !sourceOk) {
+            let reason = "DATEX-data er ikke ferske nok til å vise status.";
+            if (data.dataStatus === "delivery_break" || data.deliveryBreak === true) {
+                reason = "Vegvesenet melder leveringsavbrudd. Status kan være utdatert.";
+            } else if (fetchedAt && !fresh) {
+                reason = "Siste DATEX-henting er eldre enn 15 minutter.";
+            }
+            if (meta) meta.textContent = reason;
+            renderUnknown(reason);
+            return;
         }
 
-        const fetchedAt = getTime(data.fetchedAt);
-        const fresh = fetchedAt &&
-            Date.now() - fetchedAt.getTime() < 15 * 60 * 1000;
-
         const tunnelMap = new Map(
-            (data.tunnels || []).map(t => [t.name, t])
+            (Array.isArray(data.tunnels) ? data.tunnels : [])
+                .map(tunnel => [tunnel.name, tunnel])
         );
+        const labels = {
+            open: "IKKE MELDT STENGT",
+            closed: "STENGT",
+            planned: "PLANLAGT STENGING",
+            unknown: "UKJENT"
+        };
 
         container.replaceChildren();
-
         for (const name of tunnelNames) {
             const tunnel = tunnelMap.get(name);
-            const messages = [
-                ...(tunnel?.messages || []),
-                ...(tunnel?.activeWorks || []),
-                ...(tunnel?.plannedWorks || [])
-            ];
-
-            const uniqueMessages = Array.from(
-                new Map(messages.map(m => [
-                    m.recordId || [
-                        m.type,
-                        m.startTime,
-                        m.endTime,
-                        m.summary
-                    ].join("|"),
-                    m
-                ])).values()
-            );
-
-            const now = Date.now();
-
-            const futureClosures = uniqueMessages
-                .filter(m => {
-                    const start = getTime(m.startTime);
-                    const end = getTime(m.endTime);
-                    const phase = getPhase(m);
-
-                    const planned =
-                        phase === "planned" ||
-                        phase === "definedbyvaliditytimespec" &&
-                        start && start.getTime() > now;
-
-                    return fresh &&
-                        isClosure(m) &&
-                        planned &&
-                        start &&
-                        start.getTime() > now &&
-                        (!end || end.getTime() > now);
-                })
-                .sort((a, b) =>
-                    getTime(a.startTime) - getTime(b.startTime)
-                );
-
-            const activeClosures = uniqueMessages.filter(m => {
-                const phase = getPhase(m);
-                const start = getTime(m.startTime);
-                const end = getTime(m.endTime);
-
-                const active =
-                    phase === "active" ||
-                    phase === "definedbyvaliditytimespec" &&
-                    start && start.getTime() <= now &&
-                    (!end || end.getTime() > now);
-
-                return fresh && isClosure(m) && active;
-            });
-
-            const knownCurrentInformation = uniqueMessages.some(m => {
-                const phase = getPhase(m);
-                return [
-                    "active",
-                    "planned",
-                    "definedbyvaliditytimespec"
-                ].includes(phase);
-            });
-
-            let state = "unknown";
-
-            if (fresh && tunnel && activeClosures.length > 0) {
-                state = "closed";
-            } else if (fresh && tunnel && knownCurrentInformation) {
-                state = "open";
-            } else if (
-                fresh &&
-                ["open", "closed", "unknown"].includes(tunnel?.state)
-            ) {
-                state = tunnel.state;
-            }
-
-            const labels = {
-                open: "ÅPEN",
-                closed: "STENGT",
-                unknown: "UKJENT"
-            };
+            const rawState = tunnel?.state || "unknown";
+            const state = Object.prototype.hasOwnProperty.call(labels, rawState)
+                ? rawState
+                : "unknown";
 
             const card = document.createElement("div");
             card.className = "tunnel-card";
 
             const top = document.createElement("div");
             top.className = "tunnel-top";
-
             const title = document.createElement("span");
             title.className = "tunnel-name";
             title.textContent = name;
-
             const badge = document.createElement("span");
             badge.className = "tunnel-pill is-" + state;
             badge.textContent = labels[state];
+            top.append(title, badge);
 
-            top.appendChild(title);
-            top.appendChild(badge);
+            const detail = document.createElement("div");
+            detail.className = "tunnel-detail";
+            const activeClosures = Array.isArray(tunnel?.activeClosures)
+                ? tunnel.activeClosures
+                : [];
+            const plannedClosures = Array.isArray(tunnel?.plannedClosures)
+                ? tunnel.plannedClosures.slice()
+                : [];
+            plannedClosures.sort((a, b) => {
+                const aTime = getTime(a.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+                const bTime = getTime(b.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+                return aTime - bTime;
+            });
 
-            const schedule = document.createElement("div");
-            schedule.className = "tunnel-detail";
-
-            if (!fresh) {
-                schedule.textContent =
-                    "Neste planlagte stenging: Kan ikke bekreftes";
-            } else if (futureClosures.length > 0) {
-                const next = futureClosures[0];
-                const start = formatTime(getTime(next.startTime));
-                const end = getTime(next.endTime);
-
-                schedule.textContent =
-                    "Neste planlagte stenging: " +
-                    start +
-                    (end ? " – " + formatTime(end) : "");
+            if (state === "closed" && activeClosures.length > 0) {
+                detail.textContent = activeClosures[0].summary || tunnel?.note || "Aktiv stenging meldt i DATEX.";
+            } else if (state === "planned" && plannedClosures.length > 0) {
+                const next = plannedClosures[0];
+                const startTime = getTime(next.startTime);
+                const endTime = getTime(next.endTime);
+                detail.textContent = startTime
+                    ? "Neste planlagte stenging: " + formatTime(startTime) +
+                      (endTime ? " – " + formatTime(endTime) : "")
+                    : "Planlagt stenging er meldt, men tidspunkt mangler.";
             } else {
-                schedule.textContent =
-                    "Neste planlagte stenging: Ikke registrert";
+                detail.textContent = tunnel?.note || "Ingen sikker tunnelstatus i DATEX.";
             }
 
-            card.appendChild(top);
-            card.appendChild(schedule);
+            card.append(top, detail);
             container.appendChild(card);
         }
 
+        if (meta) {
+            meta.textContent = "DATEX oppdatert " +
+                new Intl.DateTimeFormat("nb-NO", {
+                    timeZone: "Europe/Oslo",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }).format(fetchedAt);
+        }
     } catch (error) {
         console.error("Tunnelstatus:", error);
-        container.replaceChildren();
-
-        for (const name of tunnelNames) {
-            const card = document.createElement("div");
-            card.className = "tunnel-card";
-
-            const title = document.createElement("div");
-            title.className = "tunnel-name";
-            title.textContent = name;
-
-            const status = document.createElement("div");
-            status.className = "tunnel-pill is-unknown";
-            status.textContent = "UKJENT";
-
-            const schedule = document.createElement("div");
-            schedule.className = "tunnel-detail";
-            schedule.textContent =
-                "Neste planlagte stenging: Kan ikke hentes";
-
-            card.append(title, status, schedule);
-            container.appendChild(card);
-        }
+        if (meta) meta.textContent = "Kunne ikke hente DATEX-data.";
+        renderUnknown("Tunnelstatus kunne ikke hentes.");
     }
 }
-
 loadTunnelStatus();
 setInterval(loadTunnelStatus, 60 * 1000);
 
@@ -1392,8 +1328,12 @@ setInterval(loadTunnelStatus, 60 * 1000);
       const cards = await Promise.all(weatherLocations.map(async (loc) => {
         try {
           const res = await fetchWithTimeout(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${loc.lat}&lon=${loc.lon}`);
+          if (!res.ok) throw new Error("MET HTTP " + res.status);
           const json = await res.json();
           const series = json.properties.timeseries;
+          if (!Array.isArray(series) || !series.length) {
+            throw new Error("MET returnerte ingen værprognose.");
+          }
           const now = series[0];
           const inst = now.data.instant.details;
           const precip = now.data.next_1_hours?.details?.precipitation_amount ?? 0;
@@ -1404,8 +1344,8 @@ setInterval(loadTunnelStatus, 60 * 1000);
               <div class="weather-city"><span>${loc.name}</span></div>
               <div class="weather-now">
                 <span>${Math.round(inst.air_temperature)}°C</span>
-                <span class="detail">${inst.wind_speed.toFixed(1)} m/s</span>
-                <span class="detail">${precip.toFixed(1)} mm</span>
+                <span class="detail">${Number(inst.wind_speed).toFixed(1)} m/s</span>
+                <span class="detail">${Number(precip).toFixed(1)} mm</span>
               </div>
               <div class="weather-trend">
                 <span><b>+12t:</b> ${fmtStep(s12)}</span>
@@ -1413,12 +1353,16 @@ setInterval(loadTunnelStatus, 60 * 1000);
               </div>
             </div>
           `;
-        } catch {
-          return `<div class="weather-card"><div class="weather-city">${loc.name}</div><div class="status-note">Utilgjengelig</div></div>`;
+        } catch (error) {
+          console.warn("Værdata for " + loc.name + ":", error);
+          return `<div class="weather-card"><div class="weather-city">${loc.name}</div><div class="status-note">Værdata utilgjengelig</div></div>`;
         }
       }));
       grid.innerHTML = cards.join("");
-      status.textContent = "Oppdatert " + fmtTime.format(new Date());
+
+      if (status) {
+        status.textContent = "Vær oppdatert " + fmtTime.format(new Date());
+      }
     }
 
     function geometryTouchesEastNorway(geom) {
